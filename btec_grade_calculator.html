@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BTEC Jordan — Grade Calculator</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #f7f6f3; --surface: #ffffff; --surface-alt: #f1f0ec;
+    --border: #e0deda; --border-strong: #c8c6c0;
+    --text: #1a1a18; --text-sec: #5a5955; --text-muted: #8a8882;
+    --accent: #185fa5; --accent-bg: #e6f1fb;
+    --green: #3b6d11; --green-bg: #eaf3de;
+    --red: #a32d2d; --red-bg: #fcebeb;
+    --radius: 8px;
+  }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg); color: var(--text);
+    min-height: 100vh; padding: 2rem 1rem; line-height: 1.6;
+  }
+  [dir="rtl"] body, [dir="rtl"] * {
+    font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+  }
+  .container { max-width: 820px; margin: 0 auto; }
+
+  /* ── Language switcher ── */
+  .lang-switcher {
+    display: flex; justify-content: flex-end; margin-bottom: 1.2rem;
+  }
+  .lang-toggle {
+    display: inline-flex; border: 1px solid var(--border-strong);
+    border-radius: var(--radius); overflow: hidden;
+  }
+  .lang-btn {
+    padding: 7px 20px; background: var(--surface); color: var(--text-sec);
+    border: none; cursor: pointer; font-size: 0.9rem; font-weight: 600;
+    transition: all .15s;
+  }
+  .lang-btn.active { background: var(--accent); color: #fff; }
+
+  /* ── Header ── */
+  header { text-align: center; margin-bottom: 2rem; }
+  header h1 { font-size: 1.6rem; font-weight: 600; margin-bottom: 6px; }
+  header p  { color: var(--text-sec); font-size: 0.95rem; }
+
+  /* ── Step nav ── */
+  .step-nav { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 1.5rem; }
+  .step-btn {
+    padding: 8px 16px; border-radius: var(--radius);
+    border: 1px solid var(--border-strong);
+    background: var(--surface); color: var(--text-sec);
+    cursor: pointer; font-size: 0.875rem; font-weight: 500; transition: all .15s;
+  }
+  .step-btn:hover  { background: var(--surface-alt); }
+  .step-btn.active { background: var(--accent-bg); border-color: var(--accent); color: var(--accent); }
+
+  /* ── Panels ── */
+  .panel { display: none; }
+  .panel.visible { display: block; }
+
+  /* ── Cards ── */
+  .card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 12px; padding: 1.25rem 1.5rem; margin-bottom: 1rem;
+  }
+  .card-label {
+    font-size: 0.78rem; font-weight: 700; color: var(--text-muted);
+    text-transform: uppercase; letter-spacing: .05em; margin-bottom: 10px;
+  }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+  @media (max-width: 520px) { .two-col { grid-template-columns: 1fr; } }
+
+  .big-num { font-size: 2.2rem; font-weight: 600; }
+  .c-accent { color: var(--accent); }
+  .c-green  { color: var(--green); }
+
+  .pill { display: inline-block; padding: 3px 10px; border-radius: 99px; font-size: 0.78rem; font-weight: 600; }
+  .pill-blue  { background: var(--accent-bg); color: var(--accent); }
+  .pill-green { background: var(--green-bg);  color: var(--green); }
+
+  /* ── Formula ── */
+  .formula {
+    background: var(--surface-alt); border-radius: var(--radius);
+    padding: 1rem 1.25rem; margin: 1rem 0; font-size: 0.95rem;
+  }
+  .formula .line  { margin-bottom: 6px; }
+  .formula .arrow { text-align: center; color: var(--text-muted); margin: 6px 0; font-size: 1.2rem; }
+  .hl { color: var(--accent); font-weight: 600; }
+
+  /* ── Info box ── */
+  .info {
+    background: var(--accent-bg); border-left: 3px solid var(--accent);
+    border-radius: 0 var(--radius) var(--radius) 0;
+    padding: .75rem 1rem; font-size: 0.875rem; color: var(--text-sec); margin: 1rem 0;
+  }
+  [dir="rtl"] .info { border-left: none; border-right: 3px solid var(--accent); border-radius: var(--radius) 0 0 var(--radius); }
+  .info strong { color: var(--text); }
+
+  /* ── Tables ── */
+  table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+  th {
+    text-align: start; font-size: 0.78rem; font-weight: 600; color: var(--text-muted);
+    text-transform: uppercase; letter-spacing: .03em;
+    padding: 0 8px 8px; border-bottom: 1px solid var(--border-strong);
+  }
+  th.center, td.num, td.muted { text-align: center; }
+  td { padding: 9px 8px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+  tr:last-child td { border-bottom: none; }
+  td.right { text-align: end; font-weight: 500; color: var(--accent); }
+  td.muted  { color: var(--text-muted); }
+  td.star   { font-weight: 600; }
+
+  /* ── Inputs ── */
+  .score-input {
+    width: 90px; padding: 8px 10px;
+    border: 1px solid var(--border-strong); border-radius: var(--radius);
+    background: var(--surface); color: var(--text);
+    font-size: 1rem; text-align: center; transition: border-color .15s;
+  }
+  .score-input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(24,95,165,.12); }
+  .score-input.error { border-color: var(--red); background: var(--red-bg); }
+  .err-msg { font-size: 0.75rem; color: var(--red); margin-top: 3px; display: none; }
+  .err-msg.visible { display: block; }
+
+  /* ── Section label ── */
+  .section-label {
+    font-size: 0.78rem; font-weight: 700; color: var(--text-muted);
+    text-transform: uppercase; letter-spacing: .05em; margin: 1.25rem 0 .5rem;
+  }
+
+  /* ── Result bar ── */
+  .result-bar {
+    display: flex; align-items: center; justify-content: center;
+    gap: 1.5rem; flex-wrap: wrap; padding: 1rem 0;
+    border-top: 1px solid var(--border); margin-top: 1rem;
+  }
+  .result-item { text-align: center; }
+  .result-item .label { font-size: 0.8rem; color: var(--text-muted); margin-bottom: 4px; }
+
+  /* ── Bottom nav ── */
+  .bottom-nav { display: flex; align-items: center; gap: 8px; margin-top: 1.5rem; }
+  .dots { display: flex; gap: 6px; flex: 1; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--border-strong); transition: background .2s; }
+  .dot.active { background: var(--accent); }
+  .nav-btn {
+    padding: 7px 16px; border-radius: var(--radius);
+    border: 1px solid var(--border-strong); background: var(--surface);
+    color: var(--text-sec); cursor: pointer; font-size: 0.875rem; transition: all .15s;
+  }
+  .nav-btn:hover:not(:disabled) { background: var(--surface-alt); }
+  .nav-btn:disabled { opacity: 0.35; cursor: default; }
+
+  footer {
+    text-align: center; color: var(--text-muted); font-size: 0.8rem;
+    margin-top: 3rem; padding-top: 1.5rem; border-top: 1px solid var(--border);
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- Language switcher -->
+  <div class="lang-switcher">
+    <div class="lang-toggle" role="group">
+      <button class="lang-btn active" id="btn-en" onclick="setLang('en')">English</button>
+      <button class="lang-btn"        id="btn-ar" onclick="setLang('ar')">العربية</button>
+    </div>
+  </div>
+
+  <!-- Header -->
+  <header>
+    <h1 data-en="🎓 BTEC Jordan — Grade Calculator" data-ar="🎓 بتيك الأردن — حاسبة الدرجات"></h1>
+    <p  data-en="Business pathway · Ministry of Education · Step-by-step grade formula"
+        data-ar="مسار الأعمال · وزارة التربية والتعليم · شرح خطوة بخطوة لحساب المعدل"></p>
+  </header>
+
+  <!-- Step nav -->
+  <nav class="step-nav" aria-label="Steps">
+    <button class="step-btn active" onclick="goStep(0)" data-en="① Overview"          data-ar="① نظرة عامة"></button>
+    <button class="step-btn"        onclick="goStep(1)" data-en="② Shared Subjects"    data-ar="② مواد الثقافة العامة"></button>
+    <button class="step-btn"        onclick="goStep(2)" data-en="③ Specialized Units"  data-ar="③ الوحدات التخصصية"></button>
+    <button class="step-btn"        onclick="goStep(3)" data-en="④ Final Grade"        data-ar="④ المعدل النهائي"></button>
+    <button class="step-btn"        onclick="goStep(4)" data-en="⑤ Try It Yourself"    data-ar="⑤ احسب معدلك"></button>
+  </nav>
+
+  <!-- ══════════ STEP 0: Overview ══════════ -->
+  <div id="step-0" class="panel visible">
+    <div class="card">
+      <div class="card-label" data-en="How the grade is structured" data-ar="كيف يُحسب المعدل"></div>
+      <p style="color:var(--text-sec);font-size:.92rem;margin-bottom:1rem;"
+         data-en="The final grade is split into two weighted parts, calculated separately then added together."
+         data-ar="يتكون المعدل النهائي من جزأين، يُحسب كل منهما بشكل منفصل ثم يُجمعان معاً."></p>
+      <div class="two-col">
+        <div style="text-align:center;padding:1rem;background:var(--accent-bg);border-radius:var(--radius);">
+          <div style="font-size:.85rem;color:var(--accent);margin-bottom:6px;font-weight:600;"
+               data-en="Part 1 — Shared Subjects" data-ar="الجزء الأول — مواد الثقافة العامة"></div>
+          <div class="big-num c-accent">30%</div>
+          <div style="font-size:.8rem;color:var(--text-muted);margin-top:4px;"
+               data-en="4 compulsory subjects" data-ar="4 مواد إلزامية"></div>
+        </div>
+        <div style="text-align:center;padding:1rem;background:var(--green-bg);border-radius:var(--radius);">
+          <div style="font-size:.85rem;color:var(--green);margin-bottom:6px;font-weight:600;"
+               data-en="Part 2 — Specialized Units" data-ar="الجزء الثاني — الوحدات التخصصية"></div>
+          <div class="big-num c-green">70%</div>
+          <div style="font-size:.8rem;color:var(--text-muted);margin-top:4px;"
+               data-en="9 vocational units" data-ar="9 وحدات مهنية"></div>
+        </div>
+      </div>
+    </div>
+    <div class="formula">
+      <div class="line" style="font-weight:600;margin-bottom:10px;"
+           data-en="The full formula:" data-ar="المعادلة الكاملة:"></div>
+      <div class="line"><span class="pill pill-blue"
+           data-en="Shared: total score ÷ 300 × 30"
+           data-ar="الثقافة العامة: مجموع الدرجات ÷ 300 × 30"></span></div>
+      <div class="arrow">+</div>
+      <div class="line"><span class="pill pill-green"
+           data-en="Units: (each score × its credit hours) ÷ (100 × total hours) × 70"
+           data-ar="الوحدات: (كل درجة × ساعاتها المعتمدة) ÷ (100 × مجموع الساعات) × 70"></span></div>
+      <div class="arrow">=</div>
+      <div class="line" style="font-weight:600;"
+           data-en="Final grade %" data-ar="المعدل النهائي %"></div>
+    </div>
+    <div class="info">
+      <strong data-en="Key insight: " data-ar="نقطة مهمة: "></strong><span
+        data-en="Specialized units are weighted by their credit hours. A unit worth 120 hours counts more than one worth 60 hours, even at the same score."
+        data-ar="الوحدات التخصصية مرجّحة بعدد ساعاتها المعتمدة. الوحدة ذات 120 ساعة تزن ضعف الوحدة ذات 60 ساعة، حتى لو كانت الدرجة متساوية."></span>
+    </div>
+  </div>
+
+  <!-- ══════════ STEP 1: Shared Subjects ══════════ -->
+  <div id="step-1" class="panel">
+    <div class="card">
+      <div class="card-label">
+        <span data-en="Part 1 — Shared Subjects" data-ar="الجزء الأول — مواد الثقافة العامة"></span>
+        &nbsp;<span class="pill pill-blue" data-en="30% of total grade" data-ar="30% من المعدل الكلي"></span>
+      </div>
+      <p style="color:var(--text-sec);font-size:.92rem;margin-bottom:1rem;"
+         data-en="Every student sits these subjects. Raw scores add up and are divided over 300."
+         data-ar="يؤدي جميع الطلاب هذه المواد. تُجمع الدرجات وتُقسم على 300."></p>
+      <table>
+        <thead>
+          <tr>
+            <th data-en="Subject" data-ar="المادة"></th>
+            <th class="center" data-en="Max marks" data-ar="أعلى درجة"></th>
+            <th class="center" data-en="Example score" data-ar="درجة مثال"></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td data-en="Islamic Education"   data-ar="التربية الإسلامية"></td><td class="muted">60</td><td class="num">47</td></tr>
+          <tr><td data-en="Arabic Language"     data-ar="اللغة العربية"></td>    <td class="muted">100</td><td class="num">72</td></tr>
+          <tr><td data-en="History of Jordan"   data-ar="تاريخ الأردن"></td>    <td class="muted">40</td><td class="num">31</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="formula">
+      <div class="line"
+           data-en="Total = 47 + 72 + 31 = <span class='hl'>150</span> out of 200"
+           data-ar="المجموع = 47 + 72 + 31 = <span class='hl'>150</span> من أصل 200"></div>
+      <div class="arrow">↓</div>
+      <div class="line"
+           data-en="Contribution = 150 ÷ 300 × 30 = <span class='hl'>15.00 points</span> (out of 30)"
+           data-ar="الإسهام في المعدل = 150 ÷ 300 × 30 = <span class='hl'>15.00 نقطة</span> (من أصل 30)"></div>
+    </div>
+    <div class="info">
+      <strong data-en="Note: " data-ar="ملاحظة: "></strong>
+      <span data-en="The formula always divides by 300. With one language subject the maximum from this section is 200 ÷ 300 × 30 = 20 points."
+            data-ar="المعادلة تقسم على 300 دائماً. عند دراسة مادة لغة واحدة، أعلى إسهام ممكن من هذا الجزء هو 200 ÷ 300 × 30 = 20 نقطة."></span>
+    </div>
+  </div>
+
+  <!-- ══════════ STEP 2: Specialized Units ══════════ -->
+  <div id="step-2" class="panel">
+    <div class="card">
+      <div class="card-label">
+        <span data-en="Part 2 — Specialized Units" data-ar="الجزء الثاني — الوحدات التخصصية"></span>
+        &nbsp;<span class="pill pill-green" data-en="70% of total grade" data-ar="70% من المعدل الكلي"></span>
+      </div>
+      <p style="color:var(--text-sec);font-size:.92rem;margin-bottom:1rem;"
+         data-en="Each unit score is multiplied by its credit hours before summing. A 120-hour unit weighs twice a 60-hour unit."
+         data-ar="تُضرب درجة كل وحدة في ساعاتها المعتمدة قبل الجمع. الوحدة ذات 120 ساعة تساوي ضعف وحدة الـ60 ساعة."></p>
+      <table>
+        <thead>
+          <tr>
+            <th data-en="Unit" data-ar="الوحدة"></th>
+            <th class="center" data-en="Score" data-ar="الدرجة"></th>
+            <th class="center" data-en="Max" data-ar="الأعلى"></th>
+            <th class="center" data-en="Hours" data-ar="الساعات"></th>
+            <th style="text-align:end;" data-en="Score × Hours" data-ar="الدرجة × الساعات"></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td data-en="Business Exploration"     data-ar="استكشاف الأعمال"></td>           <td class="num">72</td><td class="muted">100</td><td class="num">90</td> <td class="right">6,480</td></tr>
+          <tr><td data-en="Research &amp; Marketing" data-ar="البحث والتخطيط لحملة تسويقية"></td><td class="num">58</td><td class="muted">100</td><td class="num">90</td> <td class="right">5,220</td></tr>
+          <tr><td data-en="Business Financing"       data-ar="تمويل الأعمال"></td>             <td class="num">65</td><td class="muted">100</td><td class="num">90</td> <td class="right">5,850</td></tr>
+          <tr><td data-en="Managing an Event"        data-ar="إدارة إحدى الفعاليات"></td>      <td class="num">70</td><td class="muted">100</td><td class="num">90</td> <td class="right">6,300</td></tr>
+          <tr><td class="star" data-en="Business Decisions ★" data-ar="اتخاذ قرارات الأعمال ★"></td><td class="num">80</td><td class="muted">100</td><td class="num star">120</td><td class="right">9,600</td></tr>
+          <tr><td data-en="Human Resources"          data-ar="الموارد البشرية"></td>            <td class="num">62</td><td class="muted">100</td><td class="num">60</td> <td class="right">3,720</td></tr>
+          <tr><td data-en="Principles of Mgmt"       data-ar="مبادئ الإدارة"></td>             <td class="num">88</td><td class="muted">100</td><td class="num">60</td> <td class="right">5,280</td></tr>
+          <tr><td data-en="Customer Service"         data-ar="دراسة خدمة العملاء"></td>        <td class="num">91</td><td class="muted">100</td><td class="num">60</td> <td class="right">5,460</td></tr>
+          <tr><td data-en="Business Ethics"          data-ar="أخلاقيات الأعمال"></td>          <td class="num">85</td><td class="muted">100</td><td class="num">60</td> <td class="right">5,100</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="formula">
+      <div class="line"
+           data-en="★ Business Decisions (120 hrs) counts more than any 60-hr unit"
+           data-ar="★ اتخاذ قرارات الأعمال (120 ساعة) تزن أكثر من أي وحدة ذات 60 ساعة"></div>
+      <div class="arrow">↓</div>
+      <div class="line"
+           data-en="Sum of (score × hours) = 6,480+5,220+5,850+6,300+9,600+3,720+5,280+5,460+5,100 = <span class='hl'>53,010</span>"
+           data-ar="مجموع (الدرجة × الساعات) = 6,480+5,220+5,850+6,300+9,600+3,720+5,280+5,460+5,100 = <span class='hl'>53,010</span>"></div>
+      <div class="arrow">↓</div>
+      <div class="line"
+           data-en="Max possible = 100 × 720 hrs = <span class='hl'>72,000</span>"
+           data-ar="أعلى مجموع ممكن = 100 × 720 ساعة = <span class='hl'>72,000</span>"></div>
+      <div class="arrow">↓</div>
+      <div class="line"
+           data-en="Contribution = 53,010 ÷ 72,000 × 70 = <span class='hl'>51.51 points</span> (out of 70)"
+           data-ar="الإسهام في المعدل = 53,010 ÷ 72,000 × 70 = <span class='hl'>51.51 نقطة</span> (من أصل 70)"></div>
+    </div>
+  </div>
+
+  <!-- ══════════ STEP 3: Final Grade ══════════ -->
+  <div id="step-3" class="panel">
+    <div class="card">
+      <div class="card-label"
+           data-en="Putting it all together"
+           data-ar="الحساب النهائي"></div>
+      <p style="color:var(--text-sec);font-size:.92rem;margin-bottom:1rem;"
+         data-en="Add both contributions to get the final grade percentage."
+         data-ar="اجمع إسهامَي الجزأين للحصول على المعدل النهائي."></p>
+      <div class="two-col" style="margin-bottom:1rem;">
+        <div style="text-align:center;padding:1rem;background:var(--accent-bg);border-radius:var(--radius);">
+          <div style="font-size:.85rem;color:var(--text-muted);margin-bottom:4px;"
+               data-en="Shared subjects" data-ar="مواد الثقافة العامة"></div>
+          <div style="font-size:2rem;font-weight:600;color:var(--accent);">15.00</div>
+          <div style="font-size:.8rem;color:var(--text-muted);"
+               data-en="out of 30" data-ar="من أصل 30"></div>
+        </div>
+        <div style="text-align:center;padding:1rem;background:var(--green-bg);border-radius:var(--radius);">
+          <div style="font-size:.85rem;color:var(--text-muted);margin-bottom:4px;"
+               data-en="Specialized units" data-ar="الوحدات التخصصية"></div>
+          <div style="font-size:2rem;font-weight:600;color:var(--green);">51.51</div>
+          <div style="font-size:.8rem;color:var(--text-muted);"
+               data-en="out of 70" data-ar="من أصل 70"></div>
+        </div>
+      </div>
+      <div style="text-align:center;padding:1.25rem;background:var(--surface-alt);border-radius:var(--radius);">
+        <div style="font-size:.85rem;color:var(--text-muted);margin-bottom:6px;"
+             data-en="Final grade" data-ar="المعدل النهائي"></div>
+        <div style="font-size:3rem;font-weight:700;color:var(--accent);">66.51%</div>
+        <div style="font-size:.85rem;color:var(--text-muted);margin-top:4px;">15.00 + 51.51</div>
+      </div>
+    </div>
+    <div class="info">
+      <strong data-en="Credit hours matter most when scores differ. " data-ar="الساعات المعتمدة تؤثر أكثر عندما تختلف الدرجات. "></strong>
+      <span data-en="Improving your score in the 120-hour unit benefits you more than the same improvement in a 60-hour unit."
+            data-ar="رفع درجتك في وحدة الـ120 ساعة يفيدك أكثر من رفعها بنفس المقدار في وحدة الـ60 ساعة."></span>
+    </div>
+  </div>
+
+  <!-- ══════════ STEP 4: Calculator ══════════ -->
+  <div id="step-4" class="panel">
+    <div class="card">
+      <div class="card-label"
+           data-en="Enter your own scores — live calculation"
+           data-ar="أدخل درجاتك — حساب فوري"></div>
+
+      <!-- Shared subjects -->
+      <div class="section-label">
+        <span data-en="Part 1 — Shared Subjects" data-ar="الجزء الأول — مواد الثقافة العامة"></span>
+        &nbsp;<span class="pill pill-blue" data-en="× 30%" data-ar="× 30%"></span>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th data-en="Subject" data-ar="المادة"></th>
+            <th class="center" data-en="Your score" data-ar="درجتك"></th>
+            <th class="center" data-en="Max" data-ar="الأعلى"></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td data-en="Islamic Education" data-ar="التربية الإسلامية"></td>
+            <td class="num">
+              <input class="score-input" id="s1" type="number" min="0" max="60" value="45" oninput="validateAndCalc('s1',60)">
+              <div class="err-msg" id="err-s1" data-en="Max is 60" data-ar="الحد الأقصى 60"></div>
+            </td>
+            <td class="muted">60</td>
+          </tr>
+          <tr>
+            <td id="lang-subject" data-en="Arabic Language" data-ar="اللغة العربية"></td>
+            <td class="num">
+              <input class="score-input" id="s2" type="number" min="0" max="100" value="70" oninput="validateAndCalc('s2',100)">
+              <div class="err-msg" id="err-s2" data-en="Max is 100" data-ar="الحد الأقصى 100"></div>
+            </td>
+            <td class="muted">100</td>
+          </tr>
+          <tr>
+            <td data-en="History of Jordan" data-ar="تاريخ الأردن"></td>
+            <td class="num">
+              <input class="score-input" id="s3" type="number" min="0" max="40" value="29" oninput="validateAndCalc('s3',40)">
+              <div class="err-msg" id="err-s3" data-en="Max is 40" data-ar="الحد الأقصى 40"></div>
+            </td>
+            <td class="muted">40</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <!-- Specialized units -->
+      <div class="section-label" style="margin-top:1.5rem;">
+        <span data-en="Part 2 — Specialized Units" data-ar="الجزء الثاني — الوحدات التخصصية"></span>
+        &nbsp;<span class="pill pill-green" data-en="× 70%" data-ar="× 70%"></span>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th data-en="Unit" data-ar="الوحدة"></th>
+            <th class="center" data-en="Your score" data-ar="درجتك"></th>
+            <th class="center" data-en="Max" data-ar="الأعلى"></th>
+            <th class="center" data-en="Hours" data-ar="الساعات"></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td data-en="Business Exploration"     data-ar="استكشاف الأعمال"></td>              <td class="num"><input class="score-input" id="u1" type="number" min="0" max="100" value="60" oninput="validateAndCalc('u1',100)"><div class="err-msg" id="err-u1" data-en="Max is 100" data-ar="الحد الأقصى 100"></div></td><td class="muted">100</td><td class="num">90</td></tr>
+          <tr><td data-en="Research &amp; Marketing" data-ar="البحث والتخطيط لحملة تسويقية"></td><td class="num"><input class="score-input" id="u2" type="number" min="0" max="100" value="60" oninput="validateAndCalc('u2',100)"><div class="err-msg" id="err-u2" data-en="Max is 100" data-ar="الحد الأقصى 100"></div></td><td class="muted">100</td><td class="num">90</td></tr>
+          <tr><td data-en="Business Financing"       data-ar="تمويل الأعمال"></td>               <td class="num"><input class="score-input" id="u3" type="number" min="0" max="100" value="60" oninput="validateAndCalc('u3',100)"><div class="err-msg" id="err-u3" data-en="Max is 100" data-ar="الحد الأقصى 100"></div></td><td class="muted">100</td><td class="num">90</td></tr>
+          <tr><td data-en="Managing an Event"        data-ar="إدارة إحدى الفعاليات"></td>        <td class="num"><input class="score-input" id="u4" type="number" min="0" max="100" value="60" oninput="validateAndCalc('u4',100)"><div class="err-msg" id="err-u4" data-en="Max is 100" data-ar="الحد الأقصى 100"></div></td><td class="muted">100</td><td class="num">90</td></tr>
+          <tr><td class="star" data-en="Business Decisions ★" data-ar="اتخاذ قرارات الأعمال ★"></td><td class="num"><input class="score-input" id="u5" type="number" min="0" max="100" value="60" oninput="validateAndCalc('u5',100)"><div class="err-msg" id="err-u5" data-en="Max is 100" data-ar="الحد الأقصى 100"></div></td><td class="muted">100</td><td class="num star">120</td></tr>
+          <tr><td data-en="Human Resources"          data-ar="الموارد البشرية"></td>              <td class="num"><input class="score-input" id="u6" type="number" min="0" max="100" value="60" oninput="validateAndCalc('u6',100)"><div class="err-msg" id="err-u6" data-en="Max is 100" data-ar="الحد الأقصى 100"></div></td><td class="muted">100</td><td class="num">60</td></tr>
+          <tr><td data-en="Principles of Mgmt"       data-ar="مبادئ الإدارة"></td>               <td class="num"><input class="score-input" id="u7" type="number" min="0" max="100" value="100" oninput="validateAndCalc('u7',100)"><div class="err-msg" id="err-u7" data-en="Max is 100" data-ar="الحد الأقصى 100"></div></td><td class="muted">100</td><td class="num">60</td></tr>
+          <tr><td data-en="Customer Service"         data-ar="دراسة خدمة العملاء"></td>          <td class="num"><input class="score-input" id="u8" type="number" min="0" max="100" value="100" oninput="validateAndCalc('u8',100)"><div class="err-msg" id="err-u8" data-en="Max is 100" data-ar="الحد الأقصى 100"></div></td><td class="muted">100</td><td class="num">60</td></tr>
+          <tr><td data-en="Business Ethics"          data-ar="أخلاقيات الأعمال"></td>            <td class="num"><input class="score-input" id="u9" type="number" min="0" max="100" value="100" oninput="validateAndCalc('u9',100)"><div class="err-msg" id="err-u9" data-en="Max is 100" data-ar="الحد الأقصى 100"></div></td><td class="muted">100</td><td class="num">60</td></tr>
+        </tbody>
+      </table>
+
+      <!-- Result -->
+      <div class="result-bar">
+        <div class="result-item">
+          <div class="label" data-en="Shared contribution" data-ar="إسهام الثقافة العامة"></div>
+          <div style="font-size:1.6rem;font-weight:600;color:var(--accent);">
+            <span id="shared-out">19.90</span>
+            &nbsp;<span style="font-size:.9rem;color:var(--text-muted);">/ 30</span>
+          </div>
+        </div>
+        <div style="font-size:1.5rem;color:var(--text-muted);">+</div>
+        <div class="result-item">
+          <div class="label" data-en="Units contribution" data-ar="إسهام الوحدات التخصصية"></div>
+          <div style="font-size:1.6rem;font-weight:600;color:var(--green);">
+            <span id="units-out">49.00</span>
+            &nbsp;<span style="font-size:.9rem;color:var(--text-muted);">/ 70</span>
+          </div>
+        </div>
+        <div style="font-size:1.5rem;color:var(--text-muted);">=</div>
+        <div class="result-item">
+          <div class="label" data-en="Final grade" data-ar="المعدل النهائي"></div>
+          <div style="font-size:2rem;font-weight:700;color:var(--accent);">
+            <span id="final-out">68.90</span>%
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom nav -->
+  <div class="bottom-nav">
+    <div class="dots">
+      <div class="dot active"></div><div class="dot"></div>
+      <div class="dot"></div><div class="dot"></div><div class="dot"></div>
+    </div>
+    <button class="nav-btn" id="prev-btn" onclick="goStep(currentStep-1)" disabled
+            data-en="← Back" data-ar="→ السابق"></button>
+    <button class="nav-btn" id="next-btn" onclick="goStep(currentStep+1)"
+            data-en="Next →" data-ar="← التالي"></button>
+  </div>
+
+  <footer>
+    <span data-en="BTEC Jordan · Business Pathway · Ministry of Education · ★ Business Decisions carries 120 credit hours"
+          data-ar="بتيك الأردن · مسار الأعمال · وزارة التربية والتعليم · ★ وحدة اتخاذ قرارات الأعمال تحمل 120 ساعة معتمدة"></span>
+  </footer>
+
+</div><!-- /container -->
+
+<script>
+  let currentStep = 0;
+  const totalSteps = 5;
+  let currentLang = 'en';
+
+  /* ── Language switch ── */
+  function setLang(lang) {
+    currentLang = lang;
+    const html = document.documentElement;
+    html.setAttribute('lang', lang === 'ar' ? 'ar' : 'en');
+    html.setAttribute('dir', lang === 'ar' ? 'rtl' : 'ltr');
+
+    document.getElementById('btn-en').classList.toggle('active', lang === 'en');
+    document.getElementById('btn-ar').classList.toggle('active', lang === 'ar');
+
+    /* Update every element that has data-en / data-ar */
+    document.querySelectorAll('[data-en]').forEach(el => {
+      const text = el.getAttribute('data-' + lang);
+      if (text !== null) {
+        /* Use innerHTML so Arabic/English can contain tags like <span class='hl'> */
+        el.innerHTML = text;
+      }
+    });
+  }
+
+  /* ── Step navigation ── */
+  function goStep(n) {
+    if (n < 0 || n >= totalSteps) return;
+    document.getElementById('step-' + currentStep).classList.remove('visible');
+    document.querySelectorAll('.step-btn')[currentStep].classList.remove('active');
+    currentStep = n;
+    document.getElementById('step-' + currentStep).classList.add('visible');
+    document.querySelectorAll('.step-btn')[currentStep].classList.add('active');
+    document.querySelectorAll('.dot').forEach((d, i) => d.classList.toggle('active', i === currentStep));
+    document.getElementById('prev-btn').disabled = currentStep === 0;
+    document.getElementById('next-btn').disabled = currentStep === totalSteps - 1;
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  /* ── Input validation ── */
+  function validateAndCalc(id, max) {
+    const el  = document.getElementById(id);
+    const err = document.getElementById('err-' + id);
+    const val = parseFloat(el.value);
+    const bad = isNaN(val) || val < 0 || val > max;
+    el.classList.toggle('error', bad);
+    if (err) {
+      err.classList.toggle('visible', bad);
+      if (val > max) err.innerHTML = err.getAttribute('data-' + currentLang);
+    }
+    if (!bad) calc();
+  }
+
+  function safeVal(id, max) {
+    return Math.min(Math.max(parseFloat(document.getElementById(id).value) || 0, 0), max);
+  }
+
+  /* ── Grade calculation ── */
+  function calc() {
+    const shared = safeVal('s1', 60) + safeVal('s2', 100) + safeVal('s3', 40);
+    const sharedContrib = shared / 300 * 30;
+
+    const hrs = [90, 90, 90, 90, 120, 60, 60, 60, 60];
+    let weighted = 0;
+    for (let i = 1; i <= 9; i++) weighted += safeVal('u' + i, 100) * hrs[i - 1];
+    const totalHrs = hrs.reduce((a, b) => a + b, 0);
+    const unitsContrib = weighted / totalHrs / 100 * 70;
+
+    document.getElementById('shared-out').textContent = sharedContrib.toFixed(2);
+    document.getElementById('units-out').textContent  = unitsContrib.toFixed(2);
+    document.getElementById('final-out').textContent  = (sharedContrib + unitsContrib).toFixed(2);
+  }
+
+  calc();
+</script>
+</body>
+</html>
