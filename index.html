@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>BTEC Jordan — Grade Calculator</title>
+<title>BTEC-TAWJIHI — Grade Calculator</title>
 <style>
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
   :root {
@@ -171,7 +171,7 @@
 
   <!-- Header -->
   <header>
-    <h1 data-en="🎓 BTEC Jordan — Grade Calculator" data-ar="🎓 بتيك الأردن — حاسبة الدرجات"></h1>
+    <h1 data-en="🎓 BTEC-TAWJIHI — Grade Calculator" data-ar="🎓 BTEC-توجيهي — حاسبة الدرجات"></h1>
     <p  data-en="Business pathway · Ministry of Education · Step-by-step grade formula"
         data-ar="مسار الأعمال · وزارة التربية والتعليم · شرح خطوة بخطوة لحساب المعدل"></p>
   </header>
@@ -478,8 +478,8 @@
   </div>
 
   <footer>
-    <span data-en="BTEC Jordan · Business Pathway · Ministry of Education · ★ Business Decisions carries 120 credit hours"
-          data-ar="بتيك الأردن · مسار الأعمال · وزارة التربية والتعليم · ★ وحدة اتخاذ قرارات الأعمال تحمل 120 ساعة معتمدة"></span>
+    <span data-en="BTEC-TAWJIHI · Business Pathway · Ministry of Education · ★ Business Decisions carries 120 credit hours"
+          data-ar="BTEC-توجيهي · مسار الأعمال · وزارة التربية والتعليم · ★ وحدة اتخاذ قرارات الأعمال تحمل 120 ساعة معتمدة"></span>
   </footer>
 
 </div><!-- /container -->
@@ -557,6 +557,8 @@
     document.getElementById('final-out').textContent  = (sharedContrib + unitsContrib).toFixed(2);
   }
 
+  /* ── Init: render English text immediately on page load ── */
+  setLang('en');
   calc();
 </script>
 </body>
